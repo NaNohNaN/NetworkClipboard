@@ -1,0 +1,34 @@
+version: "3"
+
+tasks:
+  vcpkg-win-install: vcpkg install --triplet x64-mingw-static --host-triplet x64-mingw-dynamic
+
+  vcpkg-linux-install: vcpkg install --triplet x64-linux --host-triplet x64-linux
+
+  build:
+    desc: Собрать exe
+    vars:
+      BUILD_TYPE: '{{.BUILD_TYPE | default "Debug"}}'
+      HOST_TRIPLET: '{{ ternary "x64-mingw-dynamic" .TRIPLET (eq OS "windows") }}'
+      OUTPUT_DIR: '$PWD/{{.OUTPUT_DIR | default ""}}'
+      TRIPLET: '{{ ternary "x64-mingw-static" (ternary "x64-linux" (ternary "arm64-osx" "x64-osx" (eq ARCH "arm64")) (eq OS "linux")) (eq OS "windows") }}'
+      TOOLCHAIN_FILE: "${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+    cmds:
+      - cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE={{.BUILD_TYPE}} -DCMAKE_TOOLCHAIN_FILE={{.TOOLCHAIN_FILE}} -DCMAKE_RUNTIME_OUTPUT_DIRECTORY={{.OUTPUT_DIR}} -DVCPKG_TARGET_TRIPLET={{.TRIPLET}} -DVCPKG_HOST_TRIPLET={{.HOST_TRIPLET}} -DVCPKG_APPLOCAL_DEPS=OFF
+      - cmake --build build
+
+  build-dev:
+    desc: Собрать exe для запуска из консоли
+    cmds:
+      - task: build
+        vars:
+          BUILD_TYPE: Debug
+
+  build-prod:
+    desc: Собрать автономный dist
+    cmds:
+      - rm -rf dist
+      - task: build
+        vars:
+          BUILD_TYPE: Release
+          OUTPUT_DIR: dist

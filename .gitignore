@@ -1,0 +1,9 @@
+Settings
+dist/
+build/
+vcpkg_installed/
+NetworkClipboard.exe
+*.exe
+*.obj
+*.o
+.vscode/
